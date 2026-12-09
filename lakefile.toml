@@ -1,6 +1,6 @@
 name = "PC000870"
 version = "0.1.0"
-defaultTargets = ["MatrixIdentities", "TraceEstimate", "LocalAlgebra"]
+defaultTargets = ["MatrixIdentities", "TraceEstimate", "LocalAlgebra", "KernelProjection"]
 
 [[require]]
 name = "mathlib"
@@ -15,3 +15,6 @@ name = "TraceEstimate"
 
 [[lean_lib]]
 name = "LocalAlgebra"
+
+[[lean_lib]]
+name = "KernelProjection"
