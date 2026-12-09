@@ -1,6 +1,6 @@
 name = "PC000870"
 version = "0.1.0"
-defaultTargets = ["MatrixIdentities", "TraceEstimate", "LocalAlgebra", "KernelProjection"]
+defaultTargets = ["MatrixIdentities", "TraceEstimate", "LocalAlgebra", "KernelProjection", "Model", "TensorAlgebra", "ChoiLeakage", "TensorMaps", "OrderBounds", "FinalProof"]
 
 [[require]]
 name = "mathlib"
@@ -18,3 +18,21 @@ name = "LocalAlgebra"
 
 [[lean_lib]]
 name = "KernelProjection"
+
+[[lean_lib]]
+name = "Model"
+
+[[lean_lib]]
+name = "TensorAlgebra"
+
+[[lean_lib]]
+name = "ChoiLeakage"
+
+[[lean_lib]]
+name = "TensorMaps"
+
+[[lean_lib]]
+name = "OrderBounds"
+
+[[lean_lib]]
+name = "FinalProof"
