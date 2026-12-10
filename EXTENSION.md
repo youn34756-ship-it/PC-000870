@@ -1,10 +1,10 @@
-# Additional analytic result (not part of the Lean acceptance claim)
+# Strengthened quantitative theorem (Lean module build verified)
 
 In the registered model let d=3^n and let epsilon be the full diamond error. The following sharper sufficient bound was derived independently during the project:
 
     s/r >= d [1 - (4^(n+1)+5^n-1) epsilon/2].
 
-It implies s/r >= d/2 for epsilon <= 1/(4^(n+1)+5^n-1), of order d^(-log_3 5). This file is a written proof, not a separately machine-checked theorem. The formal submission uses c=1/16 in the registered inverse-fourth-power statement.
+It implies s/r >= d/2 for epsilon <= 1/(4^(n+1)+5^n-1), of order d^(-log_3 5). The full inequality and sufficient error window have been formalized in SharpBounds.lean and SharpFinal.lean. Run 48518861954 passed Lean 4.35.0 with only propext, Classical.choice and Quot.sound, including the public theorem wernerHolevo_sharp_work_ratio and c=1 corollary. The original official submission used c=1/16; the stronger independent proof is undergoing its standalone comparator replay.
 
 ## Derivation
 
@@ -36,6 +36,13 @@ Apply 2uv<=u^2/2+2v^2 with u=sqrt(q) and v=2^n sqrt(delta). Rearranging gives
 
     q <= (4^(n+1)+5^n-1) delta.
 
-Together with the leakage estimate this is the asserted result. In particular 4^(n+1)+5^n-1<=3^(4n) for n>=1, so this written proof also allows c=1 in the registered statement. It is stronger than the version selected for the machine-checkable proof.
+Together with the leakage estimate this is the asserted result. In particular 4^(n+1)+5^n-1<=3^(4n) for n>=1, so this written proof also allows c=1 in the registered statement. It is stronger than the initially submitted proof. The c=1 corollary and the full quantitative inequality are now both machine-checked in the modular build.
 
 This improves the sufficient error window, not the exact optimal threshold or the general problem for all channels. The independently submitted analytic work in issue #440 is acknowledged; no priority over that work is asserted. Its published issue gives a different, dimension-dependent sufficient window.
+
+
+## Lean evidence
+
+- [SharpBounds.lean](SharpBounds.lean): exact local squared norm, tensorized Hilbert–Schmidt bound and sharp signed order bound.
+- [SharpFinal.lean](SharpFinal.lean): rank-defect estimate, explicit theorem wernerHolevo_sharp_work_ratio and the c=1 corollary.
+- [Successful run 48518861954](https://github.com/youn34756-ship-it/PC-000870/actions/runs/48518861954), commit 11bad93757c528ec04d0f83c390ca7ab81568d18.
