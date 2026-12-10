@@ -29,8 +29,9 @@ theorem choi_idempotent (n : ℕ) : wernerHolevoChoi n * wernerHolevoChoi n = we
   have he : (C*Cᴴ)*(C*Cᴴ) = t • (C*Cᴴ) := by
     calc
       _ = C*(Cᴴ*C)*Cᴴ := by simp only [Matrix.mul_assoc]
-      _ = _ := by rw [hg,Matrix.mul_smul,Matrix.smul_mul,mul_one]
-  rw [Matrix.smul_mul,Matrix.mul_smul,he,smul_smul,smul_smul,inv_mul_cancel₀ ht,one_smul]
+      _ = _ := by rw [hg,Matrix.mul_smul,Matrix.smul_mul,Matrix.mul_one]
+  rw [Matrix.smul_mul,Matrix.mul_smul,he,smul_smul,smul_smul]
+  rw [show t⁻¹*t⁻¹*t=t⁻¹ by rw [mul_assoc,inv_mul_cancel₀ ht,mul_one]]
 
 theorem projection_psd {a : Type*} [Fintype a] [DecidableEq a]
     (P : Matrix a a ℂ) (hP : P.IsHermitian) (hP2 : P*P=P) :
@@ -120,10 +121,17 @@ theorem maxEnt_norm (n : ℕ) :
   classical
   have hd : 0 < (3:ℝ)^n := by positivity
   have hs : (Real.sqrt ((3:ℝ)^n))^2 = (3:ℝ)^n := Real.sq_sqrt hd.le
-  simp only [Fintype.sum_prod_type,maxEnt]
-  simp_rw [apply_ite Complex.normSq,Complex.normSq_ofReal,Complex.normSq_zero]
-  simp only [Finset.sum_ite_eq',Finset.mem_univ,if_true,Finset.sum_const,
-    Finset.card_univ,nsmul_eq_mul,card_qutrits,Nat.cast_pow,Nat.cast_ofNat]
+  have hinner (x : Qutrits n) :
+      (∑ y : Qutrits n, Complex.normSq (maxEnt n (x,y))) =
+        ((Real.sqrt ((3:ℝ)^n))⁻¹)^2 := by
+    rw [Finset.sum_eq_single x]
+    · simp [maxEnt,Complex.normSq_ofReal,pow_two]
+    · intro y _ hy
+      simp [maxEnt,Ne.symm hy]
+    · simp
+  rw [Fintype.sum_prod_type]
+  simp only [hinner,Finset.sum_const,Finset.card_univ,nsmul_eq_mul,
+    card_qutrits,Nat.cast_pow,Nat.cast_ofNat]
   rw [inv_pow,hs,mul_inv_cancel₀ (ne_of_gt hd)]
 
 theorem maxEnt_output {n : ℕ} (J : ChoiMatrix n) :
@@ -134,14 +142,21 @@ theorem maxEnt_output {n : ℕ} (J : ChoiMatrix n) :
   ext x y
   rcases x with ⟨x,a⟩
   rcases y with ⟨y,b⟩
-  simp only [outputWithReference,maxEnt,Matrix.smul_apply,Complex.real_smul]
-  simp only [apply_ite star,star_zero,Complex.star_def,Complex.conj_ofReal,
-    ite_mul,zero_mul,mul_ite,mul_zero]
-  simp only [Finset.sum_ite_eq',Finset.mem_univ,if_true]
-  have he : ((Real.sqrt ((3:ℝ)^n))⁻¹)*((Real.sqrt ((3:ℝ)^n))⁻¹) =
-      ((3:ℝ)^n)⁻¹ := by
-    rw [← pow_two,inv_pow,hs]
-  rw [← Complex.ofReal_mul,he]
+  change (∑ i : Qutrits n, ∑ j : Qutrits n,
+    maxEnt n (x,i) * star (maxEnt n (y,j)) * J (i,a) (j,b)) =
+      (((3:ℝ)^n)⁻¹ : ℝ) • J (x,a) (y,b)
+  rw [Finset.sum_eq_single x]
+  · rw [Finset.sum_eq_single y]
+    · have he : ((Real.sqrt ((3:ℝ)^n))⁻¹)*((Real.sqrt ((3:ℝ)^n))⁻¹) =
+          ((3:ℝ)^n)⁻¹ := by rw [← pow_two,inv_pow,hs]
+      simp only [maxEnt,if_true,Complex.star_def,Complex.conj_ofReal,Complex.real_smul]
+      rw [← Complex.ofReal_mul,he]
+    · intro j _ hj
+      simp [maxEnt,Ne.symm hj]
+    · simp
+  · intro i _ hi
+    simp [maxEnt,Ne.symm hi]
+  · simp
 
 set_option maxHeartbeats 2000000 in
 theorem leakage_bound {n r s : ℕ} (V : Dilation n r s) (hr : 0 < r)
@@ -163,8 +178,9 @@ theorem leakage_bound {n r s : ℕ} (V : Dilation n r s) (hr : 0 < r)
   have hEherm : Eᴴ=E := hE.isHermitian.eq
   have hE2 : E*E=E := by
     dsimp [E]
-    rw [Matrix.sub_mul,Matrix.mul_sub,Matrix.mul_sub,one_mul,mul_one,hP2]
-    abel
+    calc
+      _ = 1-P-P+P*P := by noncomm_ring
+      _ = _ := by rw [hP2]; abel
   have hEP : E*P=0 := by dsimp [E]; simp [Matrix.sub_mul,hP2]
   have hδ : trR (Yᴴ*Y)=δ := by
     change trR ((E*W)ᴴ*(E*W)) = _
@@ -183,8 +199,8 @@ theorem leakage_bound {n r s : ℕ} (V : Dilation n r s) (hr : 0 < r)
         rw [Matrix.conjTranspose_mul,hEherm]
         congr 1
         calc
-          _ = Wᴴ*(E*E)*W := by simp only [Matrix.mul_assoc]
-          _ = _ := by rw [hE2,Matrix.mul_assoc]
+          _ = Wᴴ*((E*E)*W) := by rw [hE2]
+          _ = _ := by simp only [Matrix.mul_assoc]
       _ = δ := hδ
   have h := hε (maxEnt n) (maxEnt_norm n) E hE hE'
   change 2 * |trR (E * outputWithReference (dilationChoi V-P) (maxEnt n))| ≤ ε at h
