@@ -30,5 +30,79 @@ jobs:
         with:
           path: .lake
           key: ${{ steps.deps.outputs.cache-primary-key }}
-      - name: Build strong proof
+      - name: Compile proof modules
         run: lake build SharpBounds SharpFinal
+      - name: Compile standalone submission
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          modules = ["MatrixIdentities","TraceEstimate","LocalAlgebra","KernelProjection","TensorAlgebra","ChoiLeakage","TensorMaps","OrderBounds","FinalProof","SharpBounds","SharpFinal"]
+          pieces = ["import Mathlib", "\n".join(l for l in Path("Model.lean").read_text().splitlines() if not l.startswith("import ")).strip()]
+          for name in modules:
+              s = "\n".join(l for l in Path(name+".lean").read_text().splitlines() if not l.startswith("import ")).strip()
+              pieces.append("section PC870Module"+name+"\n\n"+s+"\n\nend PC870Module"+name)
+          assembled = "\n\n".join(pieces)+"\n"
+          p = Path("verification/SharpSolution.lean")
+          assert assembled == p.read_text(), "Standalone file differs from the verified modules"
+          assert p.stat().st_size <= 2000000
+          code = re.sub(r"/-.*?-/", " ", assembled, flags=re.S)
+          code = re.sub(r"--[^\n]*", " ", code)
+          forbidden = [r"\bdebug\.skipKernelTC\b",r"\bLean\.Elab\.Command\b|\belab_rules\b|\bmacro_rules\b|@\[\s*command_elab",r"\bimport\s+Challenge\b",r"@\[\s*(implemented_by|extern)\b",r"\b(sorry|admit|axiom|native_decide)\b"]
+          assert not any(re.search(pat,code) for pat in forbidden)
+          Path("Solution.lean").write_text(assembled)
+          PY
+          lake env lean Solution.lean 2>&1 | tee standalone.log
+          ! grep -E 'sorryAx|declaration uses .sorry.|error:' standalone.log
+      - name: Replay registered Lean comparator
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          # First theorem: exact registered statement. Second: independent strong target.
+          # Only the first is the original official task target.
+          Path("Challenge.lean").write_text(Path("Model.lean").read_text() + """
+          open PC000870 in
+          open scoped Matrix in
+          theorem wernerHolevo_work_lower_bound :
+              ∃ c : ℝ, 0 < c ∧
+                ∀ (n r s : ℕ), 0 < n → 0 < r → r ≤ s →
+                  ∀ (V : Matrix (Qutrits n × Fin s) (Qutrits n × Fin r) ℂ),
+                    Vᴴ * V = 1 →
+                    ∀ ε : ℝ, 0 ≤ ε → ε ≤ c / ((3 : ℝ) ^ n) ^ 4 →
+                      diamondErrorAtMost (dilationChoi V) (wernerHolevoChoi n) ε →
+                        (3 : ℝ) ^ n / 2 ≤ (s : ℝ) / (r : ℝ) := by sorry
+          
+          open PC000870 in
+          open scoped Matrix in
+          theorem wernerHolevo_sharp_work_ratio :
+              ∀ (n r s : ℕ), 0 < n → 0 < r → r ≤ s →
+                ∀ (V : Matrix (Qutrits n × Fin s) (Qutrits n × Fin r) ℂ),
+                  Vᴴ * V = 1 →
+                  ∀ ε : ℝ, 0 ≤ ε →
+                    diamondErrorAtMost (dilationChoi V) (wernerHolevoChoi n) ε →
+                      (3 : ℝ)^n * (1-((4:ℝ)^(n+1)+(5:ℝ)^n-1)*ε/2) ≤ (s:ℝ)/(r:ℝ) := by sorry
+          """)
+          Path("comparator.json").write_text(json.dumps({
+              "challenge_module": "Challenge",
+              "solution_module": "Solution",
+              "theorem_names": ["wernerHolevo_work_lower_bound","wernerHolevo_sharp_work_ratio"],
+              "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+          }))
+          with open("lakefile.toml", "a") as f:
+              f.write('\n[[lean_lib]]\nname = "Challenge"\n\n[[lean_lib]]\nname = "Solution"\n')
+          PY
+          lake comparator --config=comparator.json 2>&1 | tee comparator.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PC-000870-sharp-verification
+          path: |
+            verification/SharpSolution.lean
+            standalone.log
+            comparator.log
+            comparator.json
