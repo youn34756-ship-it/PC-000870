@@ -39,8 +39,8 @@ jobs:
           python3 - <<'PY'
           import re
           from pathlib import Path
-          modules = ["MatrixIdentities","TraceEstimate","LocalAlgebra","KernelProjection","Model","TensorAlgebra","ChoiLeakage","TensorMaps","OrderBounds","FinalProof"]
-          pieces = ["import Mathlib"]
+          modules = ["MatrixIdentities","TraceEstimate","LocalAlgebra","KernelProjection","TensorAlgebra","ChoiLeakage","TensorMaps","OrderBounds","FinalProof"]
+          pieces = ["import Mathlib", "\n".join(l for l in Path("Model.lean").read_text().splitlines() if not l.startswith("import ")).strip()]
           for name in modules:
               s = "\n".join(l for l in Path(name+".lean").read_text().splitlines() if not l.startswith("import ")).strip()
               pieces.append("section PC870Module"+name+"\n\n"+s+"\n\nend PC870Module"+name)
