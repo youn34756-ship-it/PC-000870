@@ -17,7 +17,12 @@ theorem sum_qutrit_pair_prod {R : Type*} [CommSemiring R] {n : ℕ}
     (∑ x : Qutrits n × Qutrits n, ∏ k, f k (x.1 k) (x.2 k)) =
       ∏ k, ∑ a : Fin 3, ∑ b : Fin 3, f k a b := by
   rw [Fintype.sum_prod_type]
-  simp_rw [sum_qutrit_prod]
+  calc
+    _ = ∑ x : Qutrits n, ∏ k, ∑ b : Fin 3, f k (x k) b := by
+      apply Finset.sum_congr rfl
+      intro x _
+      exact sum_qutrit_prod (fun k b => f k (x k) b)
+    _ = _ := sum_qutrit_prod (fun k a => ∑ b : Fin 3, f k a b)
 
 theorem prod_delta {n : ℕ} (x y : Qutrits n) :
     (∏ k, if x k = y k then (1 : ℂ) else 0) = if x=y then 1 else 0 := by
@@ -75,7 +80,8 @@ theorem tensor_skew_gram {n : ℕ} (i j a b : Qutrits n) :
     ((tensorSkew i)ᴴ * tensorSkew j) a b =
       ∏ k : Fin n, (2:ℂ)*fwdKernel (a k) (b k) (i k) (j k) := by
   simp only [Matrix.mul_apply,Matrix.conjTranspose_apply,tensorSkew,star_prod,
-    ← Finset.prod_mul_distrib,sum_qutrit_prod]
+    ← Finset.prod_mul_distrib]
+  rw [sum_qutrit_prod (fun k x => star (localSkew (i k) x (a k)) * localSkew (j k) x (b k))]
   apply Finset.prod_congr rfl
   intro k _
   have h := local_skew_gram (i k) (j k) (a k) (b k)
@@ -91,7 +97,8 @@ theorem frame_gram (n : ℕ) :
   classical
   ext i j
   simp only [Matrix.mul_apply,Matrix.conjTranspose_apply,krausFrame,tensorSkew,
-    star_prod,← Finset.prod_mul_distrib,sum_qutrit_pair_prod]
+    star_prod,← Finset.prod_mul_distrib]
+  rw [sum_qutrit_pair_prod (fun k x y => star (localSkew (i k) y x) * localSkew (j k) y x)]
   simp_rw [local_frame_orthogonality]
   have h : (∏ k : Fin n, if i k=j k then (2:ℂ) else 0) =
       (∏ _ : Fin n, (2:ℂ)) * (∏ k, if i k=j k then (1:ℂ) else 0) := by
@@ -109,12 +116,12 @@ theorem frame_choi (n : ℕ) :
   rcases x with ⟨i,a⟩
   rcases y with ⟨j,b⟩
   simp only [Matrix.mul_apply,Matrix.conjTranspose_apply,krausFrame,tensorSkew,
-    star_prod,← Finset.prod_mul_distrib,sum_qutrit_prod,wernerHolevoChoi,
+    star_prod,← Finset.prod_mul_distrib,wernerHolevoChoi,
     Matrix.smul_apply,smul_eq_mul]
+  rw [sum_qutrit_prod (fun k z => localSkew z (a k) (i k) * star (localSkew z (b k) (j k)))]
   simp_rw [local_skew_choi]
-  rw [← Finset.prod_const (s := Finset.univ) (b := (2:ℂ))]
-  simp only [Finset.card_univ,Fintype.card_fin] at *
-  rw [← Finset.prod_mul_distrib]
+  have hpow : (2:ℂ)^n = ∏ _ : Fin n, (2:ℂ) := by simp
+  rw [hpow,← Finset.prod_mul_distrib]
   apply Finset.prod_congr rfl
   intro k _
   ring
@@ -131,7 +138,8 @@ theorem tensor_inverse_composition {n : ℕ} (a b u v : Qutrits n) :
       tensorKernel invKernel a b p.1 p.2 * tensorKernel fwdKernel p.1 p.2 u v) =
       if (a,b)=(u,v) then 1 else 0 := by
   classical
-  simp only [tensorKernel,← Finset.prod_mul_distrib,sum_qutrit_pair_prod]
+  simp only [tensorKernel,← Finset.prod_mul_distrib]
+  rw [sum_qutrit_pair_prod (fun k i j => invKernel (a k) (b k) i j * fwdKernel i j (u k) (v k))]
   simp_rw [local_inverse_composition]
   exact prod_delta_pair (a,b) (u,v)
 
