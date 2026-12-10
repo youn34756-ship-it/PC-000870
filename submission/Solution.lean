@@ -1607,3 +1607,368 @@ theorem wernerHolevo_work_lower_bound :
 #print axioms wernerHolevo_work_lower_bound
 
 end PC870ModuleFinalProof
+
+section PC870ModuleSharpBounds
+
+open scoped BigOperators Matrix ComplexOrder
+open PC000870 PhysicsCommons.PC000870.TraceEstimate
+
+namespace PC870Development
+noncomputable section
+
+/-- The sharper order estimate uses the signed and absolute Kraus sums together. -/
+theorem invTensor_order_sharp {n : ℕ} {a : Type*} [Fintype a] [DecidableEq a]
+    (Q : SystemBath n a) (hQ : Q.PosSemidef) (hQc : (1-Q).PosSemidef) :
+    ((((5:ℝ)^n-1)/2) • (1 : SystemBath n a) + applyTensor invKernel Q).PosSemidef := by
+  classical
+  let L (z : Labels n) : SystemBath n a := liftedOp z
+  let w (z : Labels n) : ℝ := tensorWeight z
+  have hs : (∑ z : Labels n, w z • (L z*(L z)ᴴ)) = 1 := by
+    have h := invTensor_signed_congruence (1 : SystemBath n a)
+    rw [invTensor_one] at h
+    simpa [L,w,Matrix.mul_one] using h.symm
+  have ha : (∑ z : Labels n, |w z| • (L z*(L z)ᴴ)) = (5:ℝ)^n • 1 :=
+    absolute_congruence_one
+  have hneg : (∑ z : Labels n, ((|w z|-w z)/2) • (L z*(L z)ᴴ)) =
+      (((5:ℝ)^n-1)/2) • (1 : SystemBath n a) := by
+    calc
+      _ = (1/2 : ℝ) • ((∑ z : Labels n, |w z| • (L z*(L z)ᴴ)) -
+          (∑ z : Labels n, w z • (L z*(L z)ᴴ))) := by
+        rw [← Finset.sum_sub_distrib,Finset.smul_sum]
+        apply Finset.sum_congr rfl
+        intro z _
+        rw [← sub_smul,smul_smul]
+        congr 1
+        ring
+      _ = _ := by rw [ha,hs]; module
+  rw [← hneg,invTensor_signed_congruence,← Finset.sum_add_distrib]
+  apply Matrix.posSemidef_sum
+  intro z _
+  have h1 := (hQ.mul_mul_conjTranspose_same (L z)).smul
+    (show 0 ≤ (|w z|+w z)/2 by linarith [neg_abs_le (w z)])
+  have h2 := (hQc.mul_mul_conjTranspose_same (L z)).smul
+    (show 0 ≤ (|w z|-w z)/2 by linarith [le_abs_self (w z)])
+  have h := h1.add h2
+  convert h using 1
+  change ((|w z|-w z)/2) • (L z*(L z)ᴴ) + w z • (L z*Q*(L z)ᴴ) = _
+  simp only [Matrix.mul_sub,Matrix.sub_mul,Matrix.mul_one,smul_sub]
+  module
+
+/-- A tensor array keeps each pair of qutrit labels together. -/
+abbrev PairArray (n : ℕ) := Fin n → LocalLabel
+
+def arrayInverse {n : ℕ} (X : PairArray n → ℂ) (p : PairArray n) : ℂ :=
+  ∑ q : PairArray n, (∏ k : Fin n, invKernel (p k).1 (p k).2 (q k).1 (q k).2) * X q
+
+def localInverse (X : LocalLabel → ℂ) (p : LocalLabel) : ℂ :=
+  ∑ q : LocalLabel, invKernel p.1 p.2 q.1 q.2 * X q
+
+set_option maxHeartbeats 3000000 in
+theorem localInverse_square (X : LocalLabel → ℂ) :
+    (∑ p : LocalLabel, Complex.normSq (localInverse X p)) =
+      4*(∑ p : LocalLabel, Complex.normSq (X p)) -
+        Complex.normSq (X (0,0)+X (1,1)+X (2,2)) := by
+  norm_num [localInverse,invKernel,Fintype.sum_prod_type,Fin.sum_univ_three,
+    Complex.normSq_apply,Complex.mul_re,Complex.mul_im] <;> ring
+
+theorem array_sum_cons {R : Type*} [AddCommMonoid R] {n : ℕ}
+    (f : PairArray (n+1) → R) :
+    (∑ p : PairArray (n+1), f p) =
+      ∑ h : LocalLabel, ∑ t : PairArray n, f (Fin.cons h t) := by
+  classical
+  let e := Fin.consEquiv (fun _ : Fin (n+1) => LocalLabel)
+  have h := Fintype.sum_equiv e.symm f (fun p : LocalLabel × PairArray n => f (Fin.cons p.1 p.2))
+    (fun p => congrArg f (e.apply_symm_apply p).symm)
+  simpa only [Fintype.sum_prod_type] using h
+
+theorem arrayInverse_cons {n : ℕ} (X : PairArray (n+1) → ℂ)
+    (h : LocalLabel) (t : PairArray n) :
+    arrayInverse X (Fin.cons h t) =
+      localInverse (fun j => arrayInverse (fun w => X (Fin.cons j w)) t) h := by
+  classical
+  unfold arrayInverse localInverse
+  rw [array_sum_cons]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro w _
+  rw [Fin.prod_univ_succ]
+  simp only [Fin.cons_zero,Fin.cons_succ,mul_assoc]
+
+theorem arrayInverse_square_bound (n : ℕ) (X : PairArray n → ℂ) :
+    (∑ p : PairArray n, Complex.normSq (arrayInverse X p)) ≤
+      (4:ℝ)^n*(∑ p : PairArray n, Complex.normSq (X p)) := by
+  classical
+  induction n with
+  | zero =>
+    let z : PairArray 0 := fun i => Fin.elim0 i
+    letI : Unique (PairArray 0) := ⟨⟨z⟩,fun x => funext (fun i => Fin.elim0 i)⟩
+    simp [arrayInverse,Fintype.sum_unique]
+  | succ n ih =>
+    rw [array_sum_cons (fun p => Complex.normSq (arrayInverse X p)),
+      array_sum_cons (fun p => Complex.normSq (X p))]
+    simp_rw [arrayInverse_cons]
+    rw [Finset.sum_comm]
+    calc
+      _ ≤ ∑ t : PairArray n, 4*(∑ j : LocalLabel,
+          Complex.normSq (arrayInverse (fun w => X (Fin.cons j w)) t)) := by
+        apply Finset.sum_le_sum
+        intro t _
+        rw [localInverse_square]
+        linarith [Complex.normSq_nonneg (arrayInverse (fun w => X (Fin.cons (0,0) w)) t +
+          arrayInverse (fun w => X (Fin.cons (1,1) w)) t +
+          arrayInverse (fun w => X (Fin.cons (2,2) w)) t)]
+      _ = 4*(∑ j : LocalLabel, ∑ t : PairArray n,
+          Complex.normSq (arrayInverse (fun w => X (Fin.cons j w)) t)) := by
+        simp_rw [Finset.mul_sum]
+        exact Finset.sum_comm
+      _ ≤ 4*(∑ j : LocalLabel, (4:ℝ)^n*(∑ t : PairArray n,
+          Complex.normSq (X (Fin.cons j t)))) := by
+        apply mul_le_mul_of_nonneg_left _ (by norm_num)
+        exact Finset.sum_le_sum (fun j _ => ih (fun w => X (Fin.cons j w)))
+      _ = _ := by rw [← Finset.mul_sum,pow_succ]; ring
+
+def qutritPairEquiv (n : ℕ) : (Qutrits n × Qutrits n) ≃ PairArray n where
+  toFun p k := (p.1 k,p.2 k)
+  invFun p := (fun k => (p k).1,fun k => (p k).2)
+  left_inv := by rintro ⟨i,j⟩; rfl
+  right_inv := by intro p; funext k; rfl
+
+theorem arrayInverse_entry {n : ℕ} {a : Type*} (X : SystemBath n a)
+    (u v : a) (p : PairArray n) :
+    applyTensor invKernel X ((qutritPairEquiv n).symm p |>.1,u)
+      ((qutritPairEquiv n).symm p |>.2,v) =
+      arrayInverse (fun q => X ((qutritPairEquiv n).symm q |>.1,u)
+        ((qutritPairEquiv n).symm q |>.2,v)) p := by
+  classical
+  unfold applyTensor arrayInverse
+  exact Fintype.sum_equiv (qutritPairEquiv n) _ _ (by intro q; rfl)
+
+theorem sum_bath_array {R : Type*} [AddCommMonoid R] {n : ℕ} {a : Type*} [Fintype a]
+    (f : (Qutrits n × a) → (Qutrits n × a) → R) :
+    (∑ x : Qutrits n × a, ∑ y : Qutrits n × a, f x y) =
+      ∑ u : a, ∑ v : a, ∑ p : PairArray n,
+        f ((qutritPairEquiv n).symm p |>.1,u) ((qutritPairEquiv n).symm p |>.2,v) := by
+  classical
+  let e : ((Qutrits n × a) × (Qutrits n × a)) ≃ (a × (a × PairArray n)) :=
+    { toFun := fun p => (p.1.2,p.2.2,qutritPairEquiv n (p.1.1,p.2.1))
+      invFun := fun p => (((qutritPairEquiv n).symm p.2.2 |>.1,p.1),
+        ((qutritPairEquiv n).symm p.2.2 |>.2,p.2.1))
+      left_inv := by rintro ⟨⟨i,u⟩,⟨j,v⟩⟩; rfl
+      right_inv := by rintro ⟨u,v,p⟩; rfl }
+  have h := Fintype.sum_equiv e (fun p => f p.1 p.2)
+    (fun p => f ((qutritPairEquiv n).symm p.2.2 |>.1,p.1)
+      ((qutritPairEquiv n).symm p.2.2 |>.2,p.2.1)) (by intro p; rfl)
+  simpa only [Fintype.sum_prod_type] using h
+
+theorem invTensor_gram_bound {n : ℕ} {a : Type*} [Fintype a] [DecidableEq a]
+    (X : SystemBath n a) :
+    trR ((applyTensor invKernel X)ᴴ*(applyTensor invKernel X)) ≤
+      (4:ℝ)^n * trR (Xᴴ*X) := by
+  rw [trR_gram,trR_gram,
+    sum_bath_array (fun x y => Complex.normSq (applyTensor invKernel X x y)),
+    sum_bath_array (fun x y => Complex.normSq (X x y))]
+  simp_rw [arrayInverse_entry]
+  simp only [Finset.mul_sum]
+  apply Finset.sum_le_sum
+  intro u _
+  apply Finset.sum_le_sum
+  intro v _
+  rw [← Finset.mul_sum]
+  exact arrayInverse_square_bound n _
+
+#print axioms invTensor_order_sharp
+#print axioms localInverse_square
+#print axioms arrayInverse_square_bound
+#print axioms invTensor_gram_bound
+
+end
+end PC870Development
+
+end PC870ModuleSharpBounds
+
+section PC870ModuleSharpFinal
+
+open scoped BigOperators Matrix ComplexOrder
+open PC000870 PhysicsCommons.PC000870 PhysicsCommons.PC000870.TraceEstimate
+
+namespace PC870Development
+noncomputable section
+
+section Weighted
+variable {a b : Type*} [Fintype a] [Fintype b] [DecidableEq a]
+
+theorem sharp_rank_trace (V A : Matrix b a ℂ) (H : Matrix a a ℂ)
+    (q t c : ℝ) (ht : 0 < t) (hV : Vᴴ*V=1)
+    (hH : H.IsHermitian) (htr : trR H=q)
+    (hzero : trR (H*(Aᴴ*A))=0)
+    (hnrm : trR (H*H) ≤ t*q) (hp : (c • 1+H).PosSemidef) :
+    q ≤ (4*t+2*c)*trR ((V-A)ᴴ*(V-A)) := by
+  let D := V-A
+  let δ := trR (Dᴴ*D)
+  let x := trR (H*(Vᴴ*D))
+  let y := trR (H*(Dᴴ*D))
+  have hA : A=V-D := by dsimp [D]; abel
+  have hidentity : q=2*x-y := by
+    have h := hzero
+    rw [hA] at h
+    simp only [Matrix.conjTranspose_sub,Matrix.mul_sub,Matrix.sub_mul,
+      trR_sub,hV,mul_one,trR_cross H hH D V,htr] at h
+    change q=2*trR (H*(Vᴴ*D))-trR (H*(Dᴴ*D))
+    linarith
+  have hy : -c*δ ≤ y := by
+    have h := trR_weighted_nonneg (c • 1+H) hp D
+    rw [Matrix.add_mul,Matrix.smul_mul,one_mul,trR_add,trR_smul] at h
+    change 0 ≤ c*δ+y at h
+    linarith
+  have hnorm : (V*H)ᴴ*(V*H)=H*H := by
+    rw [Matrix.conjTranspose_mul,hH.eq]
+    calc
+      _ = H*(Vᴴ*V)*H := by simp only [Matrix.mul_assoc]
+      _ = _ := by rw [hV,Matrix.mul_one]
+  have hx : (V*H)ᴴ*D=H*(Vᴴ*D) := by
+    rw [Matrix.conjTranspose_mul,hH.eq,Matrix.mul_assoc]
+  have hx' : trR (Dᴴ*(V*H))=x := by
+    calc
+      _ = trR ((Dᴴ*(V*H))ᴴ) := (trR_adjoint _).symm
+      _ = trR ((V*H)ᴴ*D) := by simp [Matrix.conjTranspose_mul]
+      _ = _ := by rw [hx]
+  let Z := V*H-(2*t) • D
+  have hsq := trR_psd_nonneg (Zᴴ*Z) (Matrix.posSemidef_conjTranspose_mul_self Z)
+  dsimp only [Z] at hsq
+  simp only [Matrix.conjTranspose_sub,Matrix.conjTranspose_smul,star_trivial,
+    Matrix.sub_mul,Matrix.mul_sub,Matrix.smul_mul,Matrix.mul_smul,
+    trR_sub,trR_smul,hnorm,hx,hx'] at hsq
+  have hsq' : 0 ≤ trR (H*H)-4*t*x+4*t^2*δ := by
+    change 0 ≤ trR (H*H)-(2*t)*x-(2*t)*(x-(2*t)*δ) at hsq
+    linarith
+  exact rank_defect_scalar q δ t c x y (trR (H*H)) ht hidentity hnrm hy hsq'
+
+end Weighted
+
+set_option maxHeartbeats 3000000 in
+theorem sharp_defect_bound {n r s : ℕ} (V : Dilation n r s) (hV : Vᴴ*V=1)
+    (hs : s ≤ 3^n*r) :
+    ((3:ℝ)^n)*(r:ℝ)-(s:ℝ) ≤ errorCoefficient n * trR ((residual V)ᴴ*residual V) := by
+  classical
+  let B := frameCoefficients V
+  let q := 3^n*r-s
+  have hq : q + Fintype.card (Fin s) ≤ Fintype.card (Qutrits n × Fin r) := by
+    rw [Fintype.card_prod,card_qutrits,Fintype.card_fin,Fintype.card_fin]
+    dsimp [q]
+    omega
+  obtain ⟨Q,hQ,hQ2,hQt,hGQ⟩ := exists_kernel_projector B q hq
+  let H := applyTensor invKernel Q
+  obtain ⟨hplus,hminus⟩ := invTensor_order Q (projection_psd Q hQ hQ2)
+    (complement_projection_psd Q hQ hQ2)
+  have hH : H.IsHermitian := by
+    have h := hplus.isHermitian.eq
+    change (((5:ℝ)^n) • 1+H)ᴴ = ((5:ℝ)^n) • 1+H at h
+    simp only [Matrix.conjTranspose_add,Matrix.conjTranspose_smul,star_trivial,
+      Matrix.conjTranspose_one] at h
+    exact add_left_cancel h
+  have htr : trR H=(q:ℝ) := by
+    unfold trR H
+    rw [trace_invTensor,hQt]
+    simp
+  have hzero : trR (H*((projectedDilation V)ᴴ*projectedDilation V))=0 := by
+    rw [projected_gram,Matrix.mul_smul]
+    unfold trR H
+    rw [Matrix.trace_smul,trace_applyTensor invKernel local_inv_trace_symmetry,
+      applyTensor_inverse_forward,Matrix.trace_mul_comm Q,hGQ]
+    simp
+  have hnrm := invTensor_gram_bound Q
+  change trR (Hᴴ*H) ≤ (4:ℝ)^n * trR (Qᴴ*Q) at hnrm
+  have hqt : trR (Qᴴ*Q) = (q:ℝ) := by
+    rw [hQ.eq,hQ2,trR,hQt]
+    simp
+  rw [hqt] at hnrm
+  -- Use the real trace of the projector explicitly.
+  have hnrm' : trR (H*H) ≤ (4:ℝ)^n*(q:ℝ) := by
+    rw [hH.eq] at hnrm
+    exact hnrm
+  have ho := invTensor_order_sharp Q (projection_psd Q hQ hQ2)
+    (complement_projection_psd Q hQ hQ2)
+  have h := sharp_rank_trace V (projectedDilation V) H (q:ℝ) ((4:ℝ)^n)
+    (((5:ℝ)^n-1)/2) (by positivity) hV hH htr hzero hnrm' ho
+  have hcoef : 4*(4:ℝ)^n+2*(((5:ℝ)^n-1)/2) = errorCoefficient n := by
+    unfold errorCoefficient
+    rw [pow_succ]
+    ring
+  rw [hcoef] at h
+  have hcast : (q:ℝ) = (3:ℝ)^n*(r:ℝ)-(s:ℝ) := by
+    dsimp [q]
+    rw [Nat.cast_sub hs,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat]
+  rw [hcast] at h
+  exact h
+
+
+theorem errorCoefficient_nonneg (n : ℕ) : 0 ≤ errorCoefficient n := by
+  unfold errorCoefficient
+  have h : (1:ℝ) ≤ 5^n := one_le_pow₀ (by norm_num)
+  linarith [show 0 ≤ (4:ℝ)^(n+1) by positivity]
+
+/-- The stronger quantitative inequality, for every allowed error. -/
+theorem wernerHolevo_sharp_ratio (n r s : ℕ) (hr : 0 < r)
+    (V : Dilation n r s) (hV : Vᴴ*V=1) (ε : ℝ) (he : 0 ≤ ε)
+    (hdiamond : diamondErrorAtMost (dilationChoi V) (wernerHolevoChoi n) ε) :
+    (3:ℝ)^n * (1-errorCoefficient n*ε/2) ≤ (s:ℝ)/(r:ℝ) := by
+  have hr' : 0 < (r:ℝ) := by exact_mod_cast hr
+  have hc := errorCoefficient_nonneg n
+  apply (le_div_iff₀ hr').2
+  by_cases hs : s ≤ 3^n*r
+  · have h := sharp_defect_bound V hV hs
+    have hd := leakage_bound V hr ε hdiamond
+    have hh := mul_le_mul_of_nonneg_left hd hc
+    linarith [show (3:ℝ)^n*(1-errorCoefficient n*ε/2)*(r:ℝ) =
+      (3:ℝ)^n*(r:ℝ)-errorCoefficient n*((3:ℝ)^n*(r:ℝ)*ε/2) by ring]
+  · have h : (3:ℝ)^n*(r:ℝ) ≤ (s:ℝ) := by
+      exact_mod_cast (Nat.le_of_lt (Nat.lt_of_not_ge hs))
+    have hh := mul_nonneg (show 0 ≤ (3:ℝ)^n*(r:ℝ) by positivity) (mul_nonneg hc he)
+    nlinarith [h,hh]
+
+theorem wernerHolevo_sharp_window (n r s : ℕ) (hr : 0 < r)
+    (V : Dilation n r s) (hV : Vᴴ*V=1) (ε : ℝ) (he : 0 ≤ ε)
+    (he' : errorCoefficient n*ε ≤ 1)
+    (hdiamond : diamondErrorAtMost (dilationChoi V) (wernerHolevoChoi n) ε) :
+    (3:ℝ)^n/2 ≤ (s:ℝ)/(r:ℝ) := by
+  have h := wernerHolevo_sharp_ratio n r s hr V hV ε he hdiamond
+  have hh := mul_le_mul_of_nonneg_left he' (show 0 ≤ (3:ℝ)^n by positivity)
+  linarith
+
+/-- A stronger explicit witness c=1 for the registered statement. -/
+theorem wernerHolevo_registered_one (n r s : ℕ) (hn : 0 < n) (hr : 0 < r)
+    (V : Dilation n r s) (hV : Vᴴ*V=1) (ε : ℝ) (he : 0 ≤ ε)
+    (he' : ε ≤ 1/((3:ℝ)^n)^4)
+    (hdiamond : diamondErrorAtMost (dilationChoi V) (wernerHolevoChoi n) ε) :
+    (3:ℝ)^n/2 ≤ (s:ℝ)/(r:ℝ) := by
+  apply wernerHolevo_sharp_window n r s hr V hV ε he _ hdiamond
+  have h := mul_le_mul_of_nonneg_right (errorCoefficient_le_d4 n hn) he
+  have h' := (le_div_iff₀ (show 0 < ((3:ℝ)^n)^4 by positivity)).mp he'
+  nlinarith
+
+#print axioms wernerHolevo_registered_one
+#print axioms sharp_rank_trace
+#print axioms sharp_defect_bound
+#print axioms wernerHolevo_sharp_ratio
+#print axioms wernerHolevo_sharp_window
+
+end
+end PC870Development
+
+open PC000870 in
+open scoped Matrix in
+theorem wernerHolevo_sharp_work_ratio :
+    ∀ (n r s : ℕ), 0 < n → 0 < r → r ≤ s →
+      ∀ (V : Matrix (Qutrits n × Fin s) (Qutrits n × Fin r) ℂ),
+        Vᴴ * V = 1 →
+        ∀ ε : ℝ, 0 ≤ ε →
+          diamondErrorAtMost (dilationChoi V) (wernerHolevoChoi n) ε →
+            (3 : ℝ)^n * (1-((4:ℝ)^(n+1)+(5:ℝ)^n-1)*ε/2) ≤ (s:ℝ)/(r:ℝ) := by
+  intro n r s hn hr hrs V hV ε he hdiamond
+  exact PC870Development.wernerHolevo_sharp_ratio n r s hr V hV ε he hdiamond
+
+#print axioms wernerHolevo_sharp_work_ratio
+
+end PC870ModuleSharpFinal
