@@ -66,36 +66,18 @@ theorem trace_applyTensor {n : ℕ} {a : Type*} [Fintype a]
     rw [tensor_trace_symmetry f hf l k j i]
     ring
   simp_rw [he]
-  -- Exchange the outer and inner sums by writing them as a single sum.
-  conv_lhs =>
-    enter [2,i,2,u]
-    rw [Finset.sum_comm]
-  conv_lhs =>
-    enter [2,i,2,u,2,v]
-    rw [Finset.sum_comm]
-    enter [2,k]
-    rw [Finset.sum_comm]
-  conv_lhs =>
-    enter [2,i,2,u]
-    rw [Finset.sum_comm]
-    enter [2,k]
-    rw [Finset.sum_comm]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro k _
-  conv_lhs =>
-    enter [2,i]
-    rw [Finset.sum_comm]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro u _
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro l _
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro v _
-  exact Finset.sum_comm
+  let I := Qutrits n × a
+  let J := Qutrits n × Qutrits n
+  let e : I × (I × J) ≃ I × (I × J) :=
+    { toFun := fun p => ((p.2.2.1,p.1.2), (p.2.2.2,p.2.1.2), (p.2.1.1,p.1.1))
+      invFun := fun p => ((p.2.2.2,p.1.2), (p.2.2.1,p.2.1.2), (p.1.1,p.2.1.1))
+      left_inv := by rintro ⟨⟨i,u⟩,⟨⟨j,v⟩,⟨k,l⟩⟩⟩; rfl
+      right_inv := by rintro ⟨⟨i,u⟩,⟨⟨j,v⟩,⟨k,l⟩⟩⟩; rfl }
+  have hsum := Fintype.sum_equiv e
+    (fun p : I × (I × J) => g p.1.1 p.2.1.1 p.2.2.1 p.2.2.2 p.1.2 p.2.1.2)
+    (fun p : I × (I × J) => g p.2.2.2 p.2.2.1 p.1.1 p.2.1.1 p.1.2 p.2.1.2)
+    (by rintro ⟨⟨i,u⟩,⟨⟨j,v⟩,⟨k,l⟩⟩⟩; rfl)
+  simpa only [I,J,Fintype.sum_prod_type] using hsum
 
 set_option maxHeartbeats 3000000 in
 theorem local_inv_unital (i j : Fin 3) :
@@ -112,7 +94,18 @@ theorem invTensor_one {n : ℕ} {a : Type*} [DecidableEq a] :
   · subst v
     simp only [applyTensor,Matrix.one_apply,Fintype.sum_prod_type,Prod.mk.injEq,and_true,
       mul_ite,mul_one,mul_zero,Finset.sum_ite_eq',Finset.mem_univ,if_true]
-    simp only [tensorKernel,sum_qutrit_prod,local_inv_unital,prod_delta]
+    have hinner (x : Qutrits n) :
+        (∑ y : Qutrits n, if x=y then tensorKernel invKernel i j x y else 0) =
+          tensorKernel invKernel i j x x := by
+      rw [Finset.sum_eq_single x]
+      · simp
+      · intro y _ hy
+        simp [Ne.symm hy]
+      · simp
+    simp only [hinner,tensorKernel]
+    rw [sum_qutrit_prod (fun k z => invKernel (i k) (j k) z z)]
+    simp_rw [local_inv_unital]
+    exact prod_delta i j
   · simp [applyTensor,Matrix.one_apply,Prod.mk.injEq,h]
 
 theorem trace_invTensor {n : ℕ} {a : Type*} [Fintype a] [DecidableEq a]
@@ -130,9 +123,11 @@ theorem projected_entry {n r s : ℕ} (V : Dilation n r s)
     projectedDilation V (a,t) (i,u) =
       ∑ k : Qutrits n, tensorSkew k a i * frameCoefficients V t (k,u) := by
   rw [projectedDilation,← frameProjection_eq]
-  simp only [unvectorize,frameProjection,Matrix.smul_mul,Matrix.mul_assoc,
-    Matrix.smul_apply,smul_eq_mul,Matrix.mul_apply,krausFrame,frameCoefficients]
-  simp_rw [Finset.mul_sum]
+  change (frameProjection n * vectorize V) (i,a) (t,u) = _
+  unfold frameProjection
+  rw [Matrix.smul_mul,Matrix.mul_assoc]
+  simp only [Matrix.smul_apply,smul_eq_mul,Matrix.mul_apply,krausFrame,frameCoefficients]
+  rw [Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro k _
   ring
@@ -157,35 +152,38 @@ theorem projected_gram {n r s : ℕ} (V : Dilation n r s) :
   simp only [Matrix.mul_apply,Matrix.conjTranspose_apply,Fintype.sum_prod_type,
     Matrix.smul_apply,smul_eq_mul,applyTensor,projected_entry,star_sum,star_mul,
     Finset.sum_mul,Finset.mul_sum]
-  -- Factor independent bath and system sums.
   let f (a : Qutrits n) (t : Fin s) (p q : Qutrits n) :=
     star (K p a i) * K q a j * (star (B t (p,u)) * B t (q,v))
-  have hleft : (∑ a : Qutrits n, ∑ t : Fin s, ∑ p : Qutrits n, ∑ q : Qutrits n,
-      (star (K p a i) * star (B t (p,u))) * (K q a j * B t (q,v))) =
-      ∑ a, ∑ t, ∑ p, ∑ q, f a t p q := by
-    apply Finset.sum_congr rfl; intro a _
-    apply Finset.sum_congr rfl; intro t _
-    apply Finset.sum_congr rfl; intro p _
-    apply Finset.sum_congr rfl; intro q _
-    dsimp [f]; ring
-  rw [hleft]
+  change (∑ a : Qutrits n, ∑ t : Fin s, ∑ q : Qutrits n, ∑ p : Qutrits n,
+      (star (B t (p,u)) * star (K p a i)) * (K q a j * B t (q,v))) =
+    ∑ p : Qutrits n, ∑ q : Qutrits n, ∑ t : Fin s,
+      (2:ℂ)^n * (tensorKernel fwdKernel i j p q * (star (B t (p,u))*B t (q,v)))
   calc
-    _ = ∑ p : Qutrits n, ∑ q : Qutrits n, ∑ a : Qutrits n, ∑ t : Fin s, f a t p q := by
-      rw [show (∑ a : Qutrits n, ∑ t : Fin s, ∑ p : Qutrits n, ∑ q : Qutrits n, f a t p q) =
-        ∑ a : Qutrits n, ∑ p : Qutrits n, ∑ q : Qutrits n, ∑ t : Fin s, f a t p q by
-        apply Finset.sum_congr rfl; intro a _
-        rw [Finset.sum_comm]
-        apply Finset.sum_congr rfl; intro p _
-        exact Finset.sum_comm]
-      rw [Finset.sum_comm]
+    _ = ∑ a : Qutrits n, ∑ t : Fin s, ∑ q : Qutrits n, ∑ p : Qutrits n, f a t p q := by
+      apply Finset.sum_congr rfl; intro a _
+      apply Finset.sum_congr rfl; intro t _
+      apply Finset.sum_congr rfl; intro q _
       apply Finset.sum_congr rfl; intro p _
-      exact Finset.sum_comm
-    _ = _ := by
-      simp only [f,← Finset.mul_sum,← Finset.sum_mul,he]
-      simp only [Finset.mul_sum]
+      dsimp [f]; ring
+    _ = ∑ p : Qutrits n, ∑ q : Qutrits n, ∑ a : Qutrits n, ∑ t : Fin s, f a t p q := by
+      calc
+        _ = ∑ x : Qutrits n × Fin s, ∑ y : Qutrits n × Qutrits n,
+              f x.1 x.2 y.2 y.1 := by simp only [Fintype.sum_prod_type]
+        _ = ∑ y : Qutrits n × Qutrits n, ∑ x : Qutrits n × Fin s,
+              f x.1 x.2 y.2 y.1 := Finset.sum_comm
+        _ = ∑ q : Qutrits n, ∑ p : Qutrits n, ∑ a : Qutrits n, ∑ t : Fin s, f a t p q := by
+              simp only [Fintype.sum_prod_type]
+        _ = _ := Finset.sum_comm
+    _ = ∑ p : Qutrits n, ∑ q : Qutrits n,
+        (∑ a : Qutrits n, star (K p a i)*K q a j) *
+        (∑ t : Fin s, star (B t (p,u))*B t (q,v)) := by
       apply Finset.sum_congr rfl; intro p _
       apply Finset.sum_congr rfl; intro q _
-      ring
+      rw [Finset.sum_mul]
+      apply Finset.sum_congr rfl; intro a _
+      rw [Finset.mul_sum]
+      rfl
+    _ = _ := by simp only [he,Finset.mul_sum,mul_assoc]
 
 #print axioms applyTensor_inverse_forward
 #print axioms trace_applyTensor
