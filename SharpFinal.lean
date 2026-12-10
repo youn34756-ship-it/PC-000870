@@ -96,8 +96,8 @@ theorem sharp_defect_bound {n r s : ℕ} (V : Dilation n r s) (hV : Vᴴ*V=1)
   rw [hqt] at hnrm
   -- Use the real trace of the projector explicitly.
   have hnrm' : trR (H*H) ≤ (4:ℝ)^n*(q:ℝ) := by
-    rw [← hH.eq]
-    simpa using hnrm
+    rw [hH.eq] at hnrm
+    exact hnrm
   have ho := invTensor_order_sharp Q (projection_psd Q hQ hQ2)
     (complement_projection_psd Q hQ hQ2)
   have h := sharp_rank_trace V (projectedDilation V) H (q:ℝ) ((4:ℝ)^n)
@@ -118,7 +118,7 @@ theorem sharp_defect_bound {n r s : ℕ} (V : Dilation n r s) (hV : Vᴴ*V=1)
 theorem errorCoefficient_nonneg (n : ℕ) : 0 ≤ errorCoefficient n := by
   unfold errorCoefficient
   have h : (1:ℝ) ≤ 5^n := one_le_pow₀ (by norm_num)
-  positivity
+  linarith [show 0 ≤ (4:ℝ)^(n+1) by positivity]
 
 /-- The stronger quantitative inequality, for every allowed error. -/
 theorem wernerHolevo_sharp_ratio (n r s : ℕ) (hr : 0 < r)
@@ -148,6 +148,18 @@ theorem wernerHolevo_sharp_window (n r s : ℕ) (hr : 0 < r)
   have hh := mul_le_mul_of_nonneg_left he' (show 0 ≤ (3:ℝ)^n by positivity)
   linarith
 
+/-- A stronger explicit witness c=1 for the registered statement. -/
+theorem wernerHolevo_registered_one (n r s : ℕ) (hn : 0 < n) (hr : 0 < r)
+    (V : Dilation n r s) (hV : Vᴴ*V=1) (ε : ℝ) (he : 0 ≤ ε)
+    (he' : ε ≤ 1/((3:ℝ)^n)^4)
+    (hdiamond : diamondErrorAtMost (dilationChoi V) (wernerHolevoChoi n) ε) :
+    (3:ℝ)^n/2 ≤ (s:ℝ)/(r:ℝ) := by
+  apply wernerHolevo_sharp_window n r s hr V hV ε he _ hdiamond
+  have h := mul_le_mul_of_nonneg_right (errorCoefficient_le_d4 n hn) he
+  have h' := (le_div_iff₀ (show 0 < ((3:ℝ)^n)^4 by positivity)).mp he'
+  nlinarith
+
+#print axioms wernerHolevo_registered_one
 #print axioms sharp_rank_trace
 #print axioms sharp_defect_bound
 #print axioms wernerHolevo_sharp_ratio
