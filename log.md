@@ -1,0 +1,39 @@
+# Research and verification log — PC-870
+
+## Problem and scope
+
+The supplied PC-000870 task was read, including its registered model, theorem, and verifier settings. The goal is an attained universal inverse-fourth-power diamond-error window for tensor powers of the qutrit Werner–Holevo channel with an exact information battery. The full theorem is a rank-ratio statement. This does not settle the broader classification problem for thermal operations.
+
+## Development
+
+- Begin with the tensor Kraus frame, Choi projection, and a kernel projector of the environmental Gram matrix.
+- Establish an exact leakage bound from the registered normalized-input/effect error test.
+- Develop a signed completely positive representation of the inverse tensor map and use nonnegative weighted squares for the rank estimate.
+- A separately derived sharper analytical window was explored; it is not part of this machine-checked claim.
+- Pin Lean 4.35.0 and Mathlib revision 56a005855ea17e0b0958f73ec801ae140b0a1679.
+
+## Actual CI history
+
+| Run | Outcome |
+|---|---|
+| [48388342021](https://github.com/youn34756-ship-it/PC-000870/actions/runs/48388342021) | Model, kernel projection, trace and local algebra built; tensor sum matching failed. |
+| [48506484183](https://github.com/youn34756-ship-it/PC-000870/actions/runs/48506484183) | Explicit tensor product sums fixed; local equality normalization remained. |
+| [48506884734](https://github.com/youn34756-ship-it/PC-000870/actions/runs/48506884734) | Tensor algebra passed; Choi projection and normalized-state simplification remained. |
+| [48507281355](https://github.com/youn34756-ship-it/PC-000870/actions/runs/48507281355) | Choi projection and output formula passed; normalization needed one final identity. |
+| [48507593205](https://github.com/youn34756-ship-it/PC-000870/actions/runs/48507593205) | Choi leakage module fully passed; tensor maps needed reindexing. |
+| [48508053392](https://github.com/youn34756-ship-it/PC-000870/actions/runs/48508053392) | Global Gram and trace symmetry passed; inverse map unitality needed sum matching. |
+| [48508354086](https://github.com/youn34756-ship-it/PC-000870/actions/runs/48508354086) | Tensor maps fully passed; signed tensor congruence needed explicit index types and sums. |
+| [48508855972](https://github.com/youn34756-ship-it/PC-000870/actions/runs/48508855972) | All ten proof modules built; registered theorem uses only propext, Classical.choice, Quot.sound. |
+| [48509543235](https://github.com/youn34756-ship-it/PC-000870/actions/runs/48509543235) | Standalone compilation passed; comparator reported a mismatch in the elaborated Choi definition. |
+
+The last mismatch is addressed by putting the model definitions first in the standalone file, in the same elaboration context as the challenge. No condition, definition body, or theorem statement is weakened. The official archive is not redistributed.
+
+## Literature and competing submission
+
+The record window 1/(16 d^6) and the exact-battery reduction are taken from the supplied PC-870 task. Faist and Renner, arXiv:1709.00506, was opened for the battery context. The Alexander preprint cited in the task (arXiv:2612.02405v1) could not be reopened in this submission session, so no independent full-text literature check of that record is asserted.
+
+Independent submission [#440](https://github.com/OpenRSI-Foundation/physics-commons/issues/440), dated 2026-12-10, was found on rechecking the public issues. Its written argument claims a tensor-power improvement, and the official automatic check reported valid=false on its first attempt. This submission does not claim priority over that independently submitted analytic argument. The present goal is a complete machine-checkable proof of the registered statement.
+
+## Reproduction
+
+Run `lake build` and follow the CI's standalone/comparator steps. For the original official wrapper use the separately obtained PC-000870 task package, copy this repository's submission/Solution.lean into its submission directory, and follow the supplied tests/README.md in the specified Lean environment.
