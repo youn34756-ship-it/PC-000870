@@ -1,0 +1,34 @@
+name: Sharp bound verification
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sharp-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v5
+        id: deps
+        with:
+          path: .lake
+          key: pc870-mathlib-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: ${{ steps.deps.outputs.cache-hit != 'true' }}
+          build: false
+          test: false
+          lint: false
+      - uses: actions/cache/save@v5
+        if: steps.deps.outputs.cache-hit != 'true'
+        with:
+          path: .lake
+          key: ${{ steps.deps.outputs.cache-primary-key }}
+      - name: Build strong proof
+        run: lake build SharpBounds SharpFinal
