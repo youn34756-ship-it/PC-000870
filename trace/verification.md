@@ -12,3 +12,7 @@ AI: ChatGPT (GPT-6.2). Other tools: Python, NumPy, SymPy, Lean 4.35.0, pinned Ma
 - Fix: move the unchanged registered model definitions to the beginning of the standalone source, matching the challenge elaboration context. The exact statement and definition bodies were retained. See commit ff4f8ecb3b7038314c5a72076aa6885da510b783 and run 48515109118.
 
 See ../log.md for the sequence of earlier compiler diagnostics and their fixes. The original benchmark archive is not redistributed. Independent competitor #440 was found only during the final submission check; the initial proof-module commit predates that issue. No claim of priority over the competing analytic result is made.
+
+## Final independent verification (2026-12-10)
+
+[Run 48515109118](https://github.com/youn34756-ship-it/PC-000870/actions/runs/48515109118) succeeded in all three stages: full module build, standalone submission build, and the registered Lean comparator replay. The actual comparator printed `Lean default kernel accepts the solution` and `Your solution is okay!`. The registered theorem depends only on propext, Classical.choice and Quot.sound. The tested submission file and current submission file have identical blob SHA fceabdb8db0c0b13596a0401f3a7d73d2343e705. See [check_output.txt](../check_output.txt) for the actual transcript (independent replay, not the original Python wrapper) and the derived score summary. The official Python-wrapper verdict remains pending.
