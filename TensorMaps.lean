@@ -102,7 +102,10 @@ theorem invTensor_one {n : ℕ} {a : Type*} [DecidableEq a] :
       · intro y _ hy
         simp [Ne.symm hy]
       · simp
-    simp only [hinner,tensorKernel]
+    change (∑ x : Qutrits n, ∑ y : Qutrits n,
+      if x=y then tensorKernel invKernel i j x y else 0) = _
+    simp_rw [hinner]
+    simp only [tensorKernel]
     rw [sum_qutrit_prod (fun k z => invKernel (i k) (j k) z z)]
     simp_rw [local_inv_unital]
     exact prod_delta i j
@@ -182,7 +185,6 @@ theorem projected_gram {n r s : ℕ} (V : Dilation n r s) :
       rw [Finset.sum_mul]
       apply Finset.sum_congr rfl; intro a _
       rw [Finset.mul_sum]
-      rfl
     _ = _ := by simp only [he,Finset.mul_sum,mul_assoc]
 
 #print axioms applyTensor_inverse_forward
