@@ -30,7 +30,7 @@ theorem invTensor_order_sharp {n : ℕ} {a : Type*} [Fintype a] [DecidableEq a]
         rw [← sub_smul,smul_smul]
         congr 1
         ring
-      _ = _ := by rw [ha,hs,← one_smul ℝ (1 : SystemBath n a),← sub_smul,smul_smul]; congr 1; ring
+      _ = _ := by rw [ha,hs]; module
   rw [← hneg,invTensor_signed_congruence,← Finset.sum_add_distrib]
   apply Matrix.posSemidef_sum
   intro z _
@@ -67,9 +67,9 @@ theorem array_sum_cons {R : Type*} [AddCommMonoid R] {n : ℕ}
       ∑ h : LocalLabel, ∑ t : PairArray n, f (Fin.cons h t) := by
   classical
   let e := Fin.consEquiv (fun _ : Fin (n+1) => LocalLabel)
-  rw [← Fintype.sum_prod_type]
-  exact Fintype.sum_equiv e.symm f (fun p => f (Fin.cons p.1 p.2))
+  have h := Fintype.sum_equiv e.symm f (fun p : LocalLabel × PairArray n => f (Fin.cons p.1 p.2))
     (fun p => congrArg f (e.apply_symm_apply p).symm)
+  simpa only [Fintype.sum_prod_type] using h
 
 theorem arrayInverse_cons {n : ℕ} (X : PairArray (n+1) → ℂ)
     (h : LocalLabel) (t : PairArray n) :
@@ -111,7 +111,8 @@ theorem arrayInverse_square_bound (n : ℕ) (X : PairArray n → ℂ) :
           arrayInverse (fun w => X (Fin.cons (2,2) w)) t)]
       _ = 4*(∑ j : LocalLabel, ∑ t : PairArray n,
           Complex.normSq (arrayInverse (fun w => X (Fin.cons j w)) t)) := by
-        rw [Finset.mul_sum,Finset.sum_comm]
+        simp_rw [Finset.mul_sum]
+        exact Finset.sum_comm
       _ ≤ 4*(∑ j : LocalLabel, (4:ℝ)^n*(∑ t : PairArray n,
           Complex.normSq (X (Fin.cons j t)))) := by
         apply mul_le_mul_of_nonneg_left _ (by norm_num)
