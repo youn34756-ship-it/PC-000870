@@ -88,9 +88,15 @@ theorem tensor_skew_gram {n : ℕ} (i j a b : Qutrits n) :
   simp only [Matrix.mul_apply,Matrix.conjTranspose_apply] at h
   rw [h]
   unfold fwdKernel
-  by_cases h₁ : a k=b k <;> by_cases h₂ : i k=j k <;>
-    by_cases h₃ : a k=j k <;> by_cases h₄ : b k=i k <;>
-    simp [h₁,h₂,h₃,h₄,eq_comm] <;> ring
+  have h₁ : (i k = j k ∧ a k = b k) ↔ (a k = b k ∧ i k = j k) := and_comm
+  have h₂ : (i k = b k ∧ j k = a k) ↔ (a k = j k ∧ b k = i k) := by
+    constructor
+    · rintro ⟨hi,hj⟩
+      exact ⟨hj.symm,hi.symm⟩
+    · rintro ⟨ha,hb⟩
+      exact ⟨hb.symm,ha.symm⟩
+  simp only [h₁,h₂]
+  ring
 
 theorem frame_gram (n : ℕ) :
     (krausFrame n)ᴴ * krausFrame n = (2:ℂ)^n • 1 := by
