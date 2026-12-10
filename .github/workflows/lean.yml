@@ -31,7 +31,7 @@ jobs:
           path: .lake
           key: ${{ steps.deps.outputs.cache-primary-key }}
       - name: Compile proof modules
-        run: lake build
+        run: lake build SharpBounds SharpFinal
       - name: Compile standalone submission
         shell: bash
         run: |
@@ -39,7 +39,7 @@ jobs:
           python3 - <<'PY'
           import re
           from pathlib import Path
-          modules = ["MatrixIdentities","TraceEstimate","LocalAlgebra","KernelProjection","TensorAlgebra","ChoiLeakage","TensorMaps","OrderBounds","FinalProof"]
+          modules = ["MatrixIdentities","TraceEstimate","LocalAlgebra","KernelProjection","TensorAlgebra","ChoiLeakage","TensorMaps","OrderBounds","FinalProof","SharpBounds","SharpFinal"]
           pieces = ["import Mathlib", "\n".join(l for l in Path("Model.lean").read_text().splitlines() if not l.startswith("import ")).strip()]
           for name in modules:
               s = "\n".join(l for l in Path(name+".lean").read_text().splitlines() if not l.startswith("import ")).strip()
