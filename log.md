@@ -37,3 +37,7 @@ Independent submission [#440](https://github.com/OpenRSI-Foundation/physics-comm
 ## Reproduction
 
 Run `lake build` and follow the CI's standalone/comparator steps. For the original official wrapper use the separately obtained PC-000870 task package, copy this repository's submission/Solution.lean into its submission directory, and follow the supplied tests/README.md in the specified Lean environment.
+
+## Final independent verification (2026-12-10)
+
+[Run 48515109118](https://github.com/youn34756-ship-it/PC-000870/actions/runs/48515109118) succeeded in all three stages: full module build, standalone submission build, and the registered Lean comparator replay. The actual comparator printed `Lean default kernel accepts the solution` and `Your solution is okay!`. The registered theorem depends only on propext, Classical.choice and Quot.sound. The tested submission file and current submission file have identical blob SHA fceabdb8db0c0b13596a0401f3a7d73d2343e705. See [check_output.txt](./check_output.txt) for the actual transcript (independent replay, not the original Python wrapper) and the derived score summary. The official Python-wrapper verdict remains pending.
