@@ -36,3 +36,9 @@ name = "OrderBounds"
 
 [[lean_lib]]
 name = "FinalProof"
+
+[[lean_lib]]
+name = "SharpBounds"
+
+[[lean_lib]]
+name = "SharpFinal"
