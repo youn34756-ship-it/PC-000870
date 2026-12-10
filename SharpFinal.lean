@@ -51,7 +51,7 @@ theorem sharp_rank_trace (V A : Matrix b a ℂ) (H : Matrix a a ℂ)
     Matrix.sub_mul,Matrix.mul_sub,Matrix.smul_mul,Matrix.mul_smul,
     trR_sub,trR_smul,hnorm,hx,hx'] at hsq
   have hsq' : 0 ≤ trR (H*H)-4*t*x+4*t^2*δ := by
-    change 0 ≤ trR (H*H)-(2*t)*x-((2*t)*x-(2*t)*((2*t)*δ)) at hsq
+    change 0 ≤ trR (H*H)-(2*t)*x-(2*t)*(x-(2*t)*δ) at hsq
     linarith
   exact rank_defect_scalar q δ t c x y (trR (H*H)) ht hidentity hnrm hy hsq'
 
@@ -110,8 +110,7 @@ theorem sharp_defect_bound {n r s : ℕ} (V : Dilation n r s) (hV : Vᴴ*V=1)
   have hcast : (q:ℝ) = (3:ℝ)^n*(r:ℝ)-(s:ℝ) := by
     dsimp [q]
     rw [Nat.cast_sub hs,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat]
-  rw [hcast,Fintype.card_prod,card_qutrits,Fintype.card_fin,Nat.cast_mul,Nat.cast_pow,
-    Nat.cast_ofNat] at h
+  rw [hcast] at h
   exact h
 
 
@@ -167,3 +166,17 @@ theorem wernerHolevo_registered_one (n r s : ℕ) (hn : 0 < n) (hr : 0 < r)
 
 end
 end PC870Development
+
+open PC000870 in
+open scoped Matrix in
+theorem wernerHolevo_sharp_work_ratio :
+    ∀ (n r s : ℕ), 0 < n → 0 < r → r ≤ s →
+      ∀ (V : Matrix (Qutrits n × Fin s) (Qutrits n × Fin r) ℂ),
+        Vᴴ * V = 1 →
+        ∀ ε : ℝ, 0 ≤ ε →
+          diamondErrorAtMost (dilationChoi V) (wernerHolevoChoi n) ε →
+            (3 : ℝ)^n * (1-((4:ℝ)^(n+1)+(5:ℝ)^n-1)*ε/2) ≤ (s:ℝ)/(r:ℝ) := by
+  intro n r s hn hr hrs V hV ε he hdiamond
+  exact PC870Development.wernerHolevo_sharp_ratio n r s hr V hV ε he hdiamond
+
+#print axioms wernerHolevo_sharp_work_ratio
