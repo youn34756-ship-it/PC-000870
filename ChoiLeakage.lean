@@ -125,7 +125,7 @@ theorem maxEnt_norm (n : ℕ) :
       (∑ y : Qutrits n, Complex.normSq (maxEnt n (x,y))) =
         ((Real.sqrt ((3:ℝ)^n))⁻¹)^2 := by
     rw [Finset.sum_eq_single x]
-    · simp [maxEnt,Complex.normSq_ofReal,pow_two]
+    · simp [maxEnt,Complex.normSq_ofReal,pow_two] <;> rw [← pow_two,inv_pow,hs]
     · intro y _ hy
       simp [maxEnt,Ne.symm hy]
     · simp
