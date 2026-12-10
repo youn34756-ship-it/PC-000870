@@ -4,7 +4,7 @@ In the registered model let d=3^n and let epsilon be the full diamond error. The
 
     s/r >= d [1 - (4^(n+1)+5^n-1) epsilon/2].
 
-It implies s/r >= d/2 for epsilon <= 1/(4^(n+1)+5^n-1), of order d^(-log_3 5). The full inequality and sufficient error window have been formalized in SharpBounds.lean and SharpFinal.lean. Run 48518861954 passed Lean 4.35.0 with only propext, Classical.choice and Quot.sound, including the public theorem wernerHolevo_sharp_work_ratio and c=1 corollary. The original official submission used c=1/16; the stronger independent proof is undergoing its standalone comparator replay.
+It implies s/r >= d/2 for epsilon <= 1/(4^(n+1)+5^n-1), of order d^(-log_3 5). The full inequality and sufficient error window have been formalized in SharpBounds.lean and SharpFinal.lean. Run 48518861954 passed Lean 4.35.0 with only propext, Classical.choice and Quot.sound, including the public theorem wernerHolevo_sharp_work_ratio and c=1 corollary. The original official submission used c=1/16; the stronger independent proof also passed standalone and dual-target comparator replay.
 
 ## Derivation
 
@@ -46,3 +46,7 @@ This improves the sufficient error window, not the exact optimal threshold or th
 - [SharpBounds.lean](SharpBounds.lean): exact local squared norm, tensorized Hilbert–Schmidt bound and sharp signed order bound.
 - [SharpFinal.lean](SharpFinal.lean): rank-defect estimate, explicit theorem wernerHolevo_sharp_work_ratio and the c=1 corollary.
 - [Successful run 48518861954](https://github.com/youn34756-ship-it/PC-000870/actions/runs/48518861954), commit 11bad93757c528ec04d0f83c390ca7ab81568d18.
+
+## Strongest version: completed independent dual-theorem replay
+
+[Run 48519342713](https://github.com/youn34756-ship-it/PC-000870/actions/runs/48519342713) passed the complete twelve-module build, standalone build and comparator for both wernerHolevo_work_lower_bound and wernerHolevo_sharp_work_ratio. The actual kernel printed "Lean default kernel accepts the solution" and "Your solution is okay!". Both theorem axiom lists contain only propext, Classical.choice, Quot.sound. The exact independently checked blob 67b1226aad2a5f5b1c91d0f97ce0e8cf677193cd was promoted to submission/Solution.lean at commit 866f1b5436b7486899add899e25614b842d2d2dd. The original official registered theorem is unchanged; the extra strongest theorem and c=1 corollary are included. The original official Python wrapper remains a separate check; no official JSON is asserted. See check_output.txt for actual transcripts.
