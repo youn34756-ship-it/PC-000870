@@ -41,3 +41,11 @@ Run `lake build` and follow the CI's standalone/comparator steps. For the origin
 ## Final independent verification (2026-12-10)
 
 [Run 48515109118](https://github.com/youn34756-ship-it/PC-000870/actions/runs/48515109118) succeeded in all three stages: full module build, standalone submission build, and the registered Lean comparator replay. The actual comparator printed `Lean default kernel accepts the solution` and `Your solution is okay!`. The registered theorem depends only on propext, Classical.choice and Quot.sound. The tested submission file and current submission file have identical blob SHA fceabdb8db0c0b13596a0401f3a7d73d2343e705. See [check_output.txt](./check_output.txt) for the actual transcript (independent replay, not the original Python wrapper) and the derived score summary. The official Python-wrapper verdict remains pending.
+
+## Strengthened proof development (2026-12-10)
+
+- [48517884140](https://github.com/youn34756-ship-it/PC-000870/actions/runs/48517884140): exact local inverse squared-norm identity passed; three tensor-sum/scalar normalization errors remained.
+- [48518432810](https://github.com/youn34756-ship-it/PC-000870/actions/runs/48518432810): SharpBounds compiled completely, including the tensor Hilbert–Schmidt estimate and sharp order bound, with only the three permitted axioms; SharpFinal had two final algebraic rewriting errors.
+- [48518861954](https://github.com/youn34756-ship-it/PC-000870/actions/runs/48518861954): all twelve modules compiled successfully at commit 11bad93757c528ec04d0f83c390ca7ab81568d18. The actual printed axioms of the explicit stronger theorem wernerHolevo_sharp_work_ratio, the sufficient error window and c=1 corollary are [propext, Classical.choice, Quot.sound].
+
+The stronger independent theorem proves s/r >= d(1-(4^(n+1)+5^n-1) epsilon/2). Its sufficient error window is 1/(4^(n+1)+5^n-1). This is not a claim of optimality of that threshold. The original official registered statement is preserved. Standalone dual-target comparator verification is configured separately before replacing the submitted file.
